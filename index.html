@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Perfumes"/>
+<title>Meus Perfumes</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:'Inter',system-ui,sans-serif;background:#0f0f13;color:#f0f0f5;min-height:100vh;max-width:430px;margin:0 auto;overscroll-behavior:none}
+
+  /* HEADER */
+  .header{background:linear-gradient(135deg,#6c3fc5 0%,#9b5de5 100%);padding:52px 20px 24px;position:sticky;top:0;z-index:10}
+  .header-row{display:flex;align-items:center;gap:10px}
+  .back-btn{background:rgba(255,255,255,.2);border:none;border-radius:10px;color:#fff;padding:6px 14px;cursor:pointer;font-size:18px;line-height:1}
+  .del-btn{background:#ef444433;border:none;border-radius:10px;color:#ef4444;padding:6px 12px;cursor:pointer;font-size:18px;line-height:1}
+  .header-title{font-size:20px;font-weight:700;flex:1}
+  .big-total{font-size:34px;font-weight:800;margin-top:10px;letter-spacing:-1px}
+  .header-sub{font-size:13px;opacity:.75;margin-top:3px}
+
+  /* BODY */
+  .body{padding:16px 16px 100px}
+  .section-title{font-size:11px;font-weight:700;letter-spacing:1.2px;color:#666;text-transform:uppercase;margin-bottom:8px;margin-top:4px}
+
+  /* CLIENT CARD */
+  .card{background:#1c1c24;border-radius:16px;padding:16px;margin-bottom:10px;cursor:pointer;border:1px solid #2a2a36;display:flex;justify-content:space-between;align-items:center;transition:background .1s;active:background:#252530}
+  .card:active{background:#252530}
+  .card-name{font-size:17px;font-weight:600}
+  .card-sub{font-size:13px;color:#666;margin-top:3px}
+  .badge{border-radius:10px;padding:5px 11px;font-size:14px;font-weight:700;white-space:nowrap}
+  .badge-owed{background:#7c3aed22;color:#c084fc;border:1px solid #7c3aed55}
+  .badge-paid{background:#16a34a22;color:#4ade80;border:1px solid #16a34a55}
+
+  /* FAB */
+  .fab{position:fixed;bottom:28px;right:16px;background:linear-gradient(135deg,#6c3fc5,#9b5de5);color:#fff;border:none;border-radius:16px;padding:14px 22px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 20px #7c3aed66;display:flex;align-items:center;gap:8px}
+
+  /* SUMMARY BOX */
+  .summary-box{background:linear-gradient(135deg,#1a1040,#1c1c24);border:1px solid #7c3aed44;border-radius:16px;padding:16px;margin-bottom:20px}
+  .summary-row{display:flex;justify-content:space-between;margin-bottom:6px;font-size:14px;color:#aaa}
+  .summary-row span:last-child{color:#f0f0f5}
+  .summary-divider{border:none;border-top:1px solid #2a2a36;margin:10px 0}
+  .summary-total{display:flex;justify-content:space-between;font-weight:800;font-size:18px}
+
+  /* ROWS */
+  .row{background:#1c1c24;border:1px solid #2a2a36;border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .row-name{font-size:15px;font-weight:500}
+  .row-sub{font-size:12px;color:#555;margin-top:2px}
+  .row-val{font-weight:700;font-size:15px}
+  .row-del{background:none;border:none;color:#ef4444;font-size:20px;cursor:pointer;padding:0 0 0 10px;line-height:1}
+  .add-btn{background:#7c3aed22;border:1px dashed #7c3aed88;border-radius:12px;padding:12px 14px;color:#c084fc;font-weight:600;font-size:14px;cursor:pointer;width:100%;text-align:left;display:block}
+
+  /* MODAL */
+  .overlay{position:fixed;inset:0;background:#000a;z-index:100;display:flex;align-items:flex-end;justify-content:center}
+  .modal{background:#1c1c24;border-radius:20px 20px 0 0;padding:24px;width:100%;max-width:430px;padding-bottom:40px}
+  .modal-title{font-size:18px;font-weight:700;margin-bottom:16px}
+  input{width:100%;background:#0f0f13;border:1px solid #2a2a36;border-radius:12px;padding:13px 14px;color:#f0f0f5;font-size:15px;margin-bottom:12px;outline:none}
+  input:focus{border-color:#7c3aed}
+  .btn-primary{width:100%;background:linear-gradient(135deg,#6c3fc5,#9b5de5);border:none;border-radius:12px;padding:14px;color:#fff;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:8px}
+  .btn-secondary{width:100%;background:#2a2a36;border:none;border-radius:12px;padding:14px;color:#aaa;font-weight:600;font-size:15px;cursor:pointer}
+  .btn-danger{width:100%;background:#ef444422;border:1px solid #ef444455;border-radius:12px;padding:14px;color:#ef4444;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:8px}
+
+  .empty{text-align:center;color:#444;font-size:14px;padding:20px 0}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ── Storage ────────────────────────────────────────────────
+const STORAGE_KEY = "perfumes_v1";
+
+const defaultData = [
+  {
+    id:1, name:"Rafaela",
+    products:[
+      {id:1,name:"Natura homem",value:185.00},
+      {id:2,name:"Kit madeira em flor",value:139.90},
+      {id:3,name:"Kit bory splash deleite",value:170.00},
+      {id:4,name:"Colonia infantil",value:49.90},
+      {id:5,name:"Essencial masculino",value:189.90},
+      {id:6,name:"Bory splash deleite",value:85.00},
+      {id:7,name:"Malbec tradicional",value:195.00},
+    ],
+    payments:[
+      {id:1,value:150.00,date:"10/02/2026"},
+      {id:2,value:100.00,date:"14/03/2026"},
+      {id:3,value:100.00,date:"17/04/2026"},
+      {id:4,value:100.00,date:"05/06/2026"},
+    ]
+  },
+  {
+    id:2, name:"Conso",
+    products:[
+      {id:1,name:"Kit Renew",value:160.00},
+      {id:2,name:"Floratta rose sucree",value:195.00},
+    ],
+    payments:[]
+  },
+  {
+    id:3, name:"Bolt",
+    products:[
+      {id:1,name:"Essencial",value:189.00},
+      {id:2,name:"Kit bory splash",value:80.00},
+    ],
+    payments:[{id:1,value:150.00,date:"31/05/2026"}]
+  },
+  {
+    id:4, name:"Thais",
+    products:[
+      {id:1,name:"Kit natura homem",value:190.00},
+      {id:2,name:"Kit lily",value:347.90},
+    ],
+    payments:[{id:1,value:120.00,date:"30/05/2026"}]
+  }
+];
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : defaultData;
+  } catch(e) { return defaultData; }
+}
+
+function saveData(clients) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
+}
+
+// ── Helpers ────────────────────────────────────────────────
+const fmt = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const uid = () => Date.now() + Math.random();
+const today = () => {
+  const d = new Date();
+  return `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`;
+};
+const totalOwed = c => {
+  const prod = c.products.reduce((s,p)=>s+p.value,0);
+  const paid = c.payments.reduce((s,p)=>s+p.value,0);
+  return prod - paid;
+};
+
+// ── State ──────────────────────────────────────────────────
+let state = {
+  clients: loadData(),
+  view: "home",        // home | client | newClient
+  selectedId: null,
+  modal: null,         // null | addProduct | addPayment | confirmDelete
+  confirmTarget: null, // {type, id}
+  form: {}
+};
+
+function setState(patch) {
+  state = {...state, ...patch};
+  render();
+}
+
+function updateClients(clients) {
+  saveData(clients);
+  setState({clients});
+}
+
+// ── Actions ────────────────────────────────────────────────
+function addClient(name) {
+  if (!name.trim()) return;
+  updateClients([...state.clients, {id:uid(),name:name.trim(),products:[],payments:[]}]);
+  setState({view:"home"});
+}
+
+function addProduct(name, valueStr) {
+  const v = parseFloat(valueStr.replace(",","."));
+  if (!name.trim() || isNaN(v)) return;
+  updateClients(state.clients.map(c =>
+    c.id === state.selectedId
+      ? {...c, products:[...c.products,{id:uid(),name:name.trim(),value:v}]}
+      : c
+  ));
+  setState({modal:null, form:{}});
+}
+
+function addPayment(valueStr, date) {
+  const v = parseFloat(valueStr.replace(",","."));
+  if (isNaN(v) || v <= 0) return;
+  updateClients(state.clients.map(c =>
+    c.id === state.selectedId
+      ? {...c, payments:[...c.payments,{id:uid(),value:v,date:date||today()}]}
+      : c
+  ));
+  setState({modal:null, form:{}});
+}
+
+function deleteItem() {
+  const t = state.confirmTarget;
+  if (!t) return;
+  if (t.type === "client") {
+    updateClients(state.clients.filter(c=>c.id!==state.selectedId));
+    setState({view:"home", modal:null, confirmTarget:null});
+  } else if (t.type === "product") {
+    updateClients(state.clients.map(c =>
+      c.id===state.selectedId ? {...c,products:c.products.filter(p=>p.id!==t.id)} : c
+    ));
+    setState({modal:null, confirmTarget:null});
+  } else if (t.type === "payment") {
+    updateClients(state.clients.map(c =>
+      c.id===state.selectedId ? {...c,payments:c.payments.filter(p=>p.id!==t.id)} : c
+    ));
+    setState({modal:null, confirmTarget:null});
+  }
+}
+
+// ── Render ─────────────────────────────────────────────────
+function el(tag, attrs, ...children) {
+  const e = document.createElement(tag);
+  if (attrs) Object.entries(attrs).forEach(([k,v]) => {
+    if (k==="class") e.className=v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k==="html") e.innerHTML=v;
+    else e.setAttribute(k,v);
+  });
+  children.flat().forEach(c => c != null && e.append(typeof c==="string"?document.createTextNode(c):c));
+  return e;
+}
+
+function renderHome() {
+  const grand = state.clients.reduce((s,c)=>s+totalOwed(c),0);
+  return el("div",{},
+    el("div",{class:"header"},
+      el("div",{class:"header-title"},"💜 Meus Perfumes"),
+      el("div",{class:"big-total"},fmt(grand)),
+      el("div",{class:"header-sub"},`total a receber de ${state.clients.length} clientes`)
+    ),
+    el("div",{class:"body"},
+      el("div",{class:"section-title"},"Clientes"),
+      ...state.clients.map(c => {
+        const owed = totalOwed(c);
+        const paid = c.payments.reduce((s,p)=>s+p.value,0);
+        return el("div",{class:"card", onClick:()=>setState({view:"client",selectedId:c.id})},
+          el("div",{},
+            el("div",{class:"card-name"},c.name),
+            el("div",{class:"card-sub"},
+              `${c.products.length} produto${c.products.length!==1?"s":""}` +
+              (paid>0 ? ` · pago ${fmt(paid)}` : "")
+            )
+          ),
+          el("span",{class:`badge ${owed>0?"badge-owed":"badge-paid"}`},fmt(owed))
+        );
+      }),
+      state.clients.length===0 ? el("div",{class:"empty"},"Nenhuma cliente ainda") : null
+    ),
+    el("button",{class:"fab", onClick:()=>setState({view:"newClient"})},"+ Nova Cliente")
+  );
+}
+
+function renderNewClient() {
+  let name = "";
+  const input = el("input",{type:"text",placeholder:"Nome da cliente"});
+  input.addEventListener("input", e=>name=e.target.value);
+  input.addEventListener("keydown", e=>e.key==="Enter"&&addClient(name));
+  setTimeout(()=>input.focus(),100);
+  return el("div",{},
+    el("div",{class:"header"},
+      el("div",{class:"header-row"},
+        el("button",{class:"back-btn",onClick:()=>setState({view:"home"})},"←"),
+        el("span",{class:"header-title"},"Nova Cliente")
+      )
+    ),
+    el("div",{class:"body"},
+      el("p",{style:"color:#888;font-size:14px;margin-bottom:16px"},"Digite o nome da nova cliente."),
+      input,
+      el("button",{class:"btn-primary",onClick:()=>addClient(name)},"Adicionar"),
+      el("button",{class:"btn-secondary",onClick:()=>setState({view:"home"})},"Cancelar")
+    )
+  );
+}
+
+function renderClient() {
+  const c = state.clients.find(x=>x.id===state.selectedId);
+  if (!c) { setState({view:"home"}); return el("div"); }
+  const total = c.products.reduce((s,p)=>s+p.value,0);
+  const paid = c.payments.reduce((s,p)=>s+p.value,0);
+  const owed = total - paid;
+
+  const modal = renderModal(c);
+
+  return el("div",{},
+    el("div",{class:"header"},
+      el("div",{class:"header-row"},
+        el("button",{class:"back-btn",onClick:()=>setState({view:"home"})},"←"),
+        el("span",{class:"header-title"},c.name),
+        el("button",{class:"del-btn",onClick:()=>setState({modal:"confirmDelete",confirmTarget:{type:"client"}})}, "🗑")
+      ),
+      el("div",{class:"big-total"},fmt(owed)),
+      el("div",{class:"header-sub"},"saldo a receber")
+    ),
+    el("div",{class:"body"},
+      // summary
+      el("div",{class:"summary-box"},
+        el("div",{class:"summary-row"},el("span",{},"Total dos produtos"),el("span",{},fmt(total))),
+        el("div",{class:"summary-row"},el("span",{},"Total pago"),el("span",{style:"color:#4ade80"},`− ${fmt(paid)}`)),
+        el("hr",{class:"summary-divider"}),
+        el("div",{class:"summary-total"},
+          el("span",{},"Saldo devendo"),
+          el("span",{style:"color:#c084fc"},fmt(owed))
+        )
+      ),
+      // products
+      el("div",{},
+        el("div",{class:"section-title"},"Produtos"),
+        ...c.products.map(p=>
+          el("div",{class:"row"},
+            el("div",{},el("div",{class:"row-name"},p.name)),
+            el("div",{style:"display:flex;align-items:center"},
+              el("span",{class:"row-val"},fmt(p.value)),
+              el("button",{class:"row-del",onClick:()=>setState({modal:"confirmDelete",confirmTarget:{type:"product",id:p.id}})},"×")
+            )
+          )
+        ),
+        el("button",{class:"add-btn",onClick:()=>setState({modal:"addProduct",form:{}})},"+ Adicionar produto")
+      ),
+      el("div",{style:"margin-top:20px"},
+        el("div",{class:"section-title"},"Pagamentos"),
+        ...c.payments.map(p=>
+          el("div",{class:"row"},
+            el("div",{},
+              el("div",{class:"row-name"},"Pagamento recebido"),
+              el("div",{class:"row-sub"},p.date)
+            ),
+            el("div",{style:"display:flex;align-items:center"},
+              el("span",{class:"row-val",style:"color:#4ade80"},`− ${fmt(p.value)}`),
+              el("button",{class:"row-del",onClick:()=>setState({modal:"confirmDelete",confirmTarget:{type:"payment",id:p.id}})},"×")
+            )
+          )
+        ),
+        el("button",{class:"add-btn",onClick:()=>setState({modal:"addPayment",form:{date:today()}})},"+ Registrar pagamento")
+      )
+    ),
+    modal
+  );
+}
+
+function renderModal(c) {
+  if (!state.modal) return null;
+
+  let content;
+
+  if (state.modal === "addProduct") {
+    let name="", value="";
+    const iName = el("input",{type:"text",placeholder:"Nome do produto"});
+    const iVal = el("input",{type:"text",placeholder:"Valor (ex: 189,90)",inputmode:"decimal"});
+    iName.addEventListener("input",e=>name=e.target.value);
+    iVal.addEventListener("input",e=>value=e.target.value);
+    setTimeout(()=>iName.focus(),100);
+    content = el("div",{},
+      el("div",{class:"modal-title"},"Adicionar Produto"),
+      iName, iVal,
+      el("button",{class:"btn-primary",onClick:()=>addProduct(name,value)},"Adicionar"),
+      el("button",{class:"btn-secondary",onClick:()=>setState({modal:null,form:{}})},"Cancelar")
+    );
+  }
+
+  else if (state.modal === "addPayment") {
+    let value="", date=today();
+    const iVal = el("input",{type:"text",placeholder:"Valor pago (ex: 100,00)",inputmode:"decimal"});
+    const iDate = el("input",{type:"text",placeholder:"Data (dd/mm/aaaa)",value:date});
+    iVal.addEventListener("input",e=>value=e.target.value);
+    iDate.addEventListener("input",e=>date=e.target.value);
+    setTimeout(()=>iVal.focus(),100);
+    content = el("div",{},
+      el("div",{class:"modal-title"},"Registrar Pagamento"),
+      iVal, iDate,
+      el("button",{class:"btn-primary",onClick:()=>addPayment(value,date)},"Confirmar"),
+      el("button",{class:"btn-secondary",onClick:()=>setState({modal:null,form:{}})},"Cancelar")
+    );
+  }
+
+  else if (state.modal === "confirmDelete") {
+    const t = state.confirmTarget;
+    const msg = t.type==="client"
+      ? `Excluir a cliente ${c?.name}? Todos os dados serão apagados.`
+      : t.type==="product" ? "Remover esse produto?"
+      : "Remover esse pagamento?";
+    content = el("div",{},
+      el("div",{class:"modal-title"},"Confirmar exclusão"),
+      el("p",{style:"color:#aaa;font-size:14px;margin-bottom:16px"},msg),
+      el("button",{class:"btn-danger",onClick:deleteItem},"Excluir"),
+      el("button",{class:"btn-secondary",onClick:()=>setState({modal:null,confirmTarget:null})},"Cancelar")
+    );
+  }
+
+  return el("div",{class:"overlay",onClick:(e)=>{ if(e.target.className==="overlay") setState({modal:null,confirmTarget:null,form:{}}); }},
+    el("div",{class:"modal"},content)
+  );
+}
+
+function render() {
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  if (state.view === "home") app.appendChild(renderHome());
+  else if (state.view === "newClient") app.appendChild(renderNewClient());
+  else if (state.view === "client") app.appendChild(renderClient());
+}
+
+render();
+</script>
+</body>
+</html>
